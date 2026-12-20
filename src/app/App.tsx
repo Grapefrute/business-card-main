@@ -1,636 +1,346 @@
-import { Building2, Phone, Mail, MapPin, Users, Wrench, Zap, CheckCircle2, Calendar, Award, Target, TrendingUp, Flame, Factory, Settings, FileSearch, Droplets, Gauge, ClipboardCheck } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Phone, Mail, MapPin, Zap, CheckCircle2, Calendar, Award, Flame, Factory, Settings, FileSearch,
+  Droplets, Gauge, ClipboardCheck, Cable, Building2, PanelsTopLeft, Cpu, Ruler, ShieldCheck, Truck,
+  X, ChevronLeft, ChevronRight, Menu, Users, Server,
+} from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  company, tagline, about, strengths, services, energyCapabilities, recentProjects,
+  energyProjects, earlierProjects, gallery, type Project,
+} from './data';
 
-// Номер хранится в base64, чтобы парсеры/боты не вытащили его регуляркой из
-// разметки или JS-бандла. Реальная строка собирается только по клику пользователя.
-const PHONE_B64 = 'Kzc5MjAwNTAwNDQ0';
+const icons: Record<string, ReactNode> = {
+  zap: <Zap className="w-6 h-6" />, cable: <Cable className="w-6 h-6" />, building: <Building2 className="w-6 h-6" />,
+  factory: <Factory className="w-6 h-6" />, panel: <PanelsTopLeft className="w-6 h-6" />, cpu: <Cpu className="w-6 h-6" />,
+  ruler: <Ruler className="w-6 h-6" />, check: <CheckCircle2 className="w-6 h-6" />, shield: <ShieldCheck className="w-6 h-6" />,
+  truck: <Truck className="w-6 h-6" />, search: <FileSearch className="w-6 h-6" />, clipboard: <ClipboardCheck className="w-6 h-6" />,
+  flame: <Flame className="w-6 h-6" />, droplets: <Droplets className="w-6 h-6" />, settings: <Settings className="w-6 h-6" />,
+  gauge: <Gauge className="w-6 h-6" />, server: <Server className="w-6 h-6" />,
+};
 
-function formatPhone(raw: string) {
-  const d = raw.replace(/\D/g, ''); // 79200500444
-  return `+7 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7, 9)} ${d.slice(9, 11)}`;
-}
+type Shot = { src: string; alt: string };
 
-function RevealPhone({ buttonClassName = '', linkClassName = '' }: { buttonClassName?: string; linkClassName?: string }) {
-  const [phone, setPhone] = useState<string | null>(null);
-
-  if (phone) {
-    return (
-      <a href={`tel:${phone}`} className={linkClassName}>
-        {formatPhone(phone)}
-      </a>
-    );
-  }
-
+function SectionTitle({ title, subtitle, dark = false, accent = 'blue' }: { title: string; subtitle?: string; dark?: boolean; accent?: 'blue' | 'orange' }) {
   return (
-    <button type="button" onClick={() => setPhone(atob(PHONE_B64))} className={buttonClassName}>
-      Показать телефон
-    </button>
+    <div className="text-center mb-12 md:mb-16">
+      <h2 className={`text-3xl md:text-5xl mb-4 ${dark ? 'text-white' : 'text-slate-800'}`}>{title}</h2>
+      <div className={`w-24 h-1 mx-auto mb-4 ${accent === 'orange' ? 'bg-gradient-to-r from-orange-500 to-orange-400' : dark ? 'bg-white/50' : 'bg-gradient-to-r from-blue-600 to-blue-400'}`} />
+      {subtitle && <p className={`text-lg md:text-xl max-w-3xl mx-auto ${dark ? 'text-slate-300' : 'text-slate-600'}`}>{subtitle}</p>}
+    </div>
   );
 }
 
+function ProjectCard({ p, onOpen, dark = false }: { p: Project; onOpen: (shots: Shot[], i: number) => void; dark?: boolean }) {
+  const photos = p.photos ?? [];
+  return (
+    <article className={`rounded-2xl overflow-hidden flex flex-col ${dark ? 'bg-white/5 border border-white/10' : 'bg-white shadow-lg border border-slate-100'}`}>
+      {photos.length > 0 && (
+        <div className={`grid gap-0.5 ${photos.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          {photos.slice(0, 4).map((ph, i) => (
+            <button
+              key={ph.src}
+              type="button"
+              onClick={() => onOpen(photos, i)}
+              className={`relative overflow-hidden ${photos.length === 1 ? 'h-56' : photos.length === 2 ? 'h-48' : 'h-32 md:h-36'} cursor-zoom-in`}
+              aria-label={`Открыть фото: ${ph.alt}`}
+            >
+              <img src={`${ph.src}_s.webp`} alt={ph.alt} loading="lazy" decoding="async" className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="p-6 flex-1">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <span className={`inline-flex items-center gap-1.5 text-sm px-3 py-1 rounded-full ${dark ? 'bg-orange-600 text-white' : 'bg-blue-50 text-blue-800'}`}>
+            <Calendar className="w-4 h-4" />{p.year}
+          </span>
+          {p.tag && <span className="text-sm px-3 py-1 rounded-full bg-amber-100 text-amber-800">{p.tag}</span>}
+        </div>
+        <h3 className={`text-xl mb-2 leading-tight ${dark ? 'text-white' : 'text-slate-800'}`}>{p.title}</h3>
+        <p className={`flex items-start gap-2 text-sm mb-4 ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
+          <MapPin className={`w-4 h-4 mt-0.5 flex-shrink-0 ${dark ? 'text-orange-400' : 'text-blue-600'}`} />{p.location}
+        </p>
+        {p.client && (
+          <p className={`text-sm mb-4 ${dark ? 'text-slate-300' : 'text-slate-600'}`}><span className={dark ? 'text-slate-400' : 'text-slate-500'}>Заказчик:</span> {p.client}</p>
+        )}
+        <ul className="space-y-2">
+          {p.works.map((w) => (
+            <li key={w} className={`flex items-start gap-2 text-sm ${dark ? 'text-slate-200' : 'text-slate-700'}`}>
+              <CheckCircle2 className={`w-4 h-4 mt-0.5 flex-shrink-0 ${dark ? 'text-green-400' : 'text-green-600'}`} />
+              <span>{w}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </article>
+  );
+}
+
+function Lightbox({ shots, index, onClose, setIndex }: { shots: Shot[]; index: number; onClose: () => void; setIndex: (i: number) => void }) {
+  const n = shots.length;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') setIndex((index + 1) % n);
+      if (e.key === 'ArrowLeft') setIndex((index - 1 + n) % n);
+    };
+    window.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [index, n, onClose, setIndex]);
+  const s = shots[index];
+  return (
+    <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={s.alt}>
+      <button type="button" className="absolute top-4 right-4 text-white p-2" onClick={onClose} aria-label="Закрыть"><X className="w-8 h-8" /></button>
+      {n > 1 && (
+        <button type="button" className="absolute left-2 md:left-6 text-white p-2" onClick={(e) => { e.stopPropagation(); setIndex((index - 1 + n) % n); }} aria-label="Предыдущее фото">
+          <ChevronLeft className="w-10 h-10" />
+        </button>
+      )}
+      <figure className="max-w-6xl max-h-full" onClick={(e) => e.stopPropagation()}>
+        <img src={`${s.src}.webp`} alt={s.alt} className="max-h-[85vh] w-auto mx-auto rounded-lg" />
+        <figcaption className="text-center text-slate-200 mt-3 text-sm">{s.alt} · {index + 1} / {n}</figcaption>
+      </figure>
+      {n > 1 && (
+        <button type="button" className="absolute right-2 md:right-6 text-white p-2" onClick={(e) => { e.stopPropagation(); setIndex((index + 1) % n); }} aria-label="Следующее фото">
+          <ChevronRight className="w-10 h-10" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CookieNotice() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try { setShow(localStorage.getItem('cookie-ok') !== '1'); } catch { setShow(true); }
+  }, []);
+  if (!show) return null;
+  return (
+    <div className="fixed bottom-0 inset-x-0 z-40 p-3 md:p-4">
+      <div className="max-w-4xl mx-auto bg-slate-900/95 text-slate-100 text-sm rounded-xl shadow-2xl px-4 py-3 flex flex-col md:flex-row items-start md:items-center gap-3">
+        <p className="flex-1">
+          Сайт использует cookie и сервис Яндекс.Метрика для статистики посещений. Продолжая пользоваться сайтом, вы соглашаетесь с{' '}
+          <a href="/privacy/" className="underline">политикой конфиденциальности</a>.
+        </p>
+        <button type="button" className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg" onClick={() => { try { localStorage.setItem('cookie-ok', '1'); } catch { /* ignore */ } setShow(false); }}>
+          Понятно
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const nav = [
+  ['#services', 'Услуги'],
+  ['#projects', 'Проекты'],
+  ['#energy', 'Энергетика'],
+  ['#gallery', 'Наши объекты'],
+  ['#contacts', 'Контакты'],
+];
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState(0);
-
-  const projects = [
-    {
-      year: "2021-2022",
-      title: "Свинокомплексы в Ардатовском и Сергачском районах",
-      location: "Нижегородская область",
-      description: "Устройство Силового электрооборудования и Электроосвещения, Автоматизация комплексная",
-      client: "Russia Baltic Pork Invest AS (RBPI)",
-      image: "https://images.unsplash.com/photo-1560700105-ef025fd710af?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2022",
-      title: "Концертный зал на 426 мест и галерея",
-      location: "г. Нижний Новгород, Пакгаузы",
-      description: "Общестроительные и электромонтажные работы",
-      client: "АНО «Центр 800»",
-      image: "https://images.unsplash.com/photo-1560700105-7a3450fd2531?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2021-2024",
-      title: "Капитальный ремонт подмостового пространства моста Автозаводский ТТК",
-      location: "г. Москва, ЮАО, Даниловский район",
-      description: "Полный комплекс инженерных работ: электроснабжение, водоснабжение, вентиляция, автоматизация, системы безопасности",
-      client: "Москва",
-      image: "https://images.unsplash.com/photo-1768839724701-e7e777ce1b60?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2021-2024",
-      title: "Электросталеплавильный комплекс полного цикла",
-      location: "г. Выкса",
-      description: "Электромонтажные работы",
-      client: "Промышленный комплекс",
-      image: "https://images.unsplash.com/photo-1622426385889-4fc93a72423a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2023-2025",
-      title: "Общеобразовательная школа на 800 мест",
-      location: "г. Нижний Новгород",
-      description: "Система вентиляции, наружное электроосвещение, пожарная сигнализация, охранная сигнализация, сети связи",
-      client: "Образовательное учреждение",
-      image: "https://images.unsplash.com/photo-1661660860311-dc26ed236d5f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2023-2024",
-      title: "Троицкая линия метрополитена",
-      location: "Станции метро «Новаторская» - «Бачуринская»",
-      description: "Монтаж электрического освещения, силового электрооборудования, архитектурного освещения",
-      client: "Московский метрополитен",
-      image: "https://images.unsplash.com/photo-1768839722330-6e26bafdc88d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2024",
-      title: "Академия Дзюдо России",
-      location: "Дивеево",
-      description: "Электроснабжение, наружное электроосвещение, силовое электрооборудование",
-      client: "Текущий объект",
-      image: "https://images.unsplash.com/photo-1728808668131-76d40d112271?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    },
-    {
-      year: "2024",
-      title: "Агрокомплекс полного цикла по производству томатной пасты",
-      location: "г. Астрахань",
-      description: "Электромонтаж внешнего освещения, монтаж трансформаторных подстанций",
-      client: "Агропромышленный комплекс",
-      image: "https://images.unsplash.com/photo-1761695939621-846420b4d901?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=800"
-    }
-  ];
-
-  const services = [
-    {
-      title: "Комплексная поставка оборудования",
-      description: "Вентиляционное и электросиловое оборудование",
-      icon: <Wrench className="w-6 h-6" />
-    },
-    {
-      title: "Монтаж оборудования",
-      description: "Профессиональная установка любой сложности",
-      icon: <Zap className="w-6 h-6" />
-    },
-    {
-      title: "Пусконаладочные работы",
-      description: "Комплексная настройка и запуск систем",
-      icon: <CheckCircle2 className="w-6 h-6" />
-    },
-    {
-      title: "Силовое электрооборудование",
-      description: "Проектирование и монтаж силовых сетей",
-      icon: <Zap className="w-6 h-6" />
-    },
-    {
-      title: "Системы электроосвещения",
-      description: "Внутреннее и наружное освещение",
-      icon: <Zap className="w-6 h-6" />
-    },
-    {
-      title: "Автоматизация и диспетчеризация",
-      description: "Современные системы управления",
-      icon: <Zap className="w-6 h-6" />
-    },
-    {
-      title: "Системы пожарной безопасности",
-      description: "Сигнализация и управление эвакуацией",
-      icon: <CheckCircle2 className="w-6 h-6" />
-    },
-    {
-      title: "Вентиляция и кондиционирование",
-      description: "Системы климат-контроля",
-      icon: <Wrench className="w-6 h-6" />
-    }
-  ];
-
-  const stats = [
-    { number: "110+", label: "Специалистов" },
-    { number: "20+", label: "Лет опыта" },
-    { number: "100+", label: "Проектов" },
-    { number: "99%", label: "Довольных клиентов" }
-  ];
-
-  // Направление «Арсенал Тепло»: энергетика и теплоснабжение
-  const energyCapabilities = [
-    {
-      title: "Обследование энергообъектов",
-      description: "Обследование текущего состояния энергообъектов предприятий",
-      icon: <FileSearch className="w-6 h-6" />
-    },
-    {
-      title: "Технические задания и концепции",
-      description: "Составление Технических заданий, концепции развития энергосистем предприятия",
-      icon: <ClipboardCheck className="w-6 h-6" />
-    },
-    {
-      title: "Проектирование энергоцентров",
-      description: "Паровые и водогрейные котельные, генерирующие мощности на базе ГПУ",
-      icon: <Factory className="w-6 h-6" />
-    },
-    {
-      title: "Сети электроснабжения 0,4 / 10 кВ",
-      description: "Строительство и реконструкция сетей, кабельные линии и подстанции",
-      icon: <Zap className="w-6 h-6" />
-    },
-    {
-      title: "Сети теплоснабжения",
-      description: "Строительство и реконструкция сетей, водоподготовка и системы сбора конденсата",
-      icon: <Flame className="w-6 h-6" />
-    },
-    {
-      title: "Водоснабжение и пожаротушение",
-      description: "Наружные сети водоснабжения, насосные станции пожаротушения",
-      icon: <Droplets className="w-6 h-6" />
-    },
-    {
-      title: "Строительство и ввод в эксплуатацию",
-      description: "Проектирование, строительство и ввод в эксплуатацию энергоцентров и инженерных коммуникаций, монтаж технологического оборудования, пусконаладочные работы",
-      icon: <Settings className="w-6 h-6" />
-    },
-    {
-      title: "Инженерное сопровождение",
-      description: "Сопровождение на всех этапах строительства, подготовка исполнительной документации (ИД) и отчётов о ПНР",
-      icon: <Gauge className="w-6 h-6" />
-    }
-  ];
-
-  const energyProjects = [
-    {
-      year: "2022",
-      title: "Энергоцентр 4 МВт на базе ГПУ с системой утилизации тепла",
-      location: "г. Клинцы, Брянская обл.",
-      image: "/images/energy-center-gpu.jpg",
-      works: [
-        "Получено ТУ на параллельную работу энергоцентра с сетями 10 кВ",
-        "Получены ТУ на газоснабжение",
-        "Выполнено проектирование сетей и здания ТЭС со всеми инженерными сетями",
-        "Проекты согласованы с «Газпром» и МРСК",
-        "Выполнено строительство здания, прокладка и подключение наружных сетей газоснабжения, электроснабжения и теплоснабжения"
-      ]
-    },
-    {
-      year: "2021",
-      title: "Реконструкция сетей электроснабжения 10 кВ с заменой ячеек",
-      location: "Предприятие, подключение собственных генерирующих мощностей",
-      image: "/images/switchgear-10kv.jpg",
-      works: [
-        "Получено ТУ на параллельную работу энергоцентра с сетями 10 кВ",
-        "Разработано и согласовано ТЗ на реконструкцию",
-        "Выполнено проектирование сетей ЭС 10 кВ, проект согласован с МРСК",
-        "Выполнены СМР и ПНР нового оборудования"
-      ]
-    },
-    {
-      year: "2020–2021",
-      title: "Реконструкция паровой котельной с заменой котла ДКВР с 6,3 до 10 т пара/час",
-      location: "г. Шахунья, Нижегородская обл.",
-      image: "/images/boiler-house.jpg",
-      works: [
-        "Разработано и согласовано ТЗ на реконструкцию",
-        "Разработан проект реконструкции в рамках действующей котельной без остановки производства",
-        "Получено разрешение на реконструкцию",
-        "Проведены СМР в стеснённых условиях без отключения и остановки действующих рядом котлов и производства",
-        "Реконструкция / замена системы АСУ котельной, установлено современное оборудование и системы безопасности",
-        "Проведена пуско-наладка и испытание на максимальной производительности нового котла"
-      ]
-    },
-    {
-      year: "2021–2022",
-      title: "Реконструкция ЦТП Автозаводского моста",
-      location: "г. Москва",
-      image: "/images/ctp-heat-exchangers.jpg",
-      works: [
-        "Проведён анализ проектных решений, предложены решения по оптимизации подключения потребителей к коллекторам",
-        "Выполнен монтаж технологического оборудования без отключения суб-абонента (потребителя тепла)",
-        "Выполнен монтаж новой системы управления (АСУ) на базе контроллеров PLC",
-        "Проведена ПНР и запуск в эксплуатацию"
-      ]
-    },
-    {
-      year: "2018",
-      title: "Реконструкция ЦТП — перевод в полностью автоматический режим",
-      location: "г. Дзержинск, Нижегородская обл.",
-      image: "/images/steam-boiler.jpg",
-      works: [
-        "Выполнены СМР согласно проекта: замена технологического оборудования",
-        "Запуск в работу нового оборудования (теплообменников, насосов)",
-        "Комплексные ПНР и тестирование систем управления (наладка режимов)",
-        "Перевод ЦТП в работу без присутствия оператора"
-      ]
-    },
-    {
-      year: "2017",
-      title: "Строительство системы отопления вторичным паром",
-      location: "«Экоин» Лукойл, Нижегородская обл.",
-      image: "/images/energy-center-building.jpg",
-      works: [
-        "Разработка Технического задания по использованию вторичного пара",
-        "Разработка проекта системы отопления на основе парового конденсатора с современной системой управления и безопасности",
-        "СМР технологического оборудования, насосов, системы АСУ",
-        "ПНР и ввод в эксплуатацию"
-      ]
-    }
-  ];
+  const [lb, setLb] = useState<{ shots: Shot[]; index: number } | null>(null);
+  const [menu, setMenu] = useState(false);
+  const open = (shots: Shot[], index: number) => setLb({ shots, index });
+  const galleryShots: Shot[] = gallery.map((g) => ({ src: `/images/objects/${g.n}`, alt: g.caption }));
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section with Background */}
-      <header className="relative min-h-[600px] flex flex-col items-center justify-center overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1560700105-ef025fd710af?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&q=80&w=1920')`,
-          }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-900/95 to-blue-800/90"></div>
-        </div>
-
-        {/* Logo: stacked above the text below 1220px, top-left corner from 1220px up */}
-        <img
-          src="/images/logo-hero-v2.png"
-          alt="ООО «Арсенал-Про»"
-          className="relative z-20 h-40 sm:h-52 w-auto mx-auto mb-8 min-[1220px]:mb-0 min-[1220px]:absolute min-[1220px]:top-6 min-[1220px]:left-6 min-[1220px]:h-52"
-        />
-
-        <div className="relative z-10 max-w-6xl mx-auto px-6 text-white text-center">
-          <h1 className="text-5xl md:text-6xl mb-6 leading-tight">
-            Инженерные решения<br />любой сложности
-          </h1>
-
-          <p className="text-xl md:text-2xl text-blue-100 mb-8 max-w-3xl mx-auto">
-            Профессиональный подход и нацеленность на долговременное партнёрство с Заказчиками
-          </p>
-
-          <div className="flex flex-wrap justify-center gap-4 mb-12">
-            <a
-              href="#contacts"
-              className="bg-white text-blue-900 px-8 py-4 rounded-lg hover:bg-blue-50 transition-all transform hover:scale-105 shadow-lg"
-            >
-              Связаться с нами
-            </a>
-            <a
-              href="#projects"
-              className="bg-blue-800/50 backdrop-blur-sm border-2 border-white text-white px-8 py-4 rounded-lg hover:bg-blue-700/50 transition-all"
-            >
-              Наши проекты
-            </a>
+      {/* Навигация */}
+      <nav className="fixed top-0 inset-x-0 z-30 bg-blue-950/90 backdrop-blur text-white">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
+          <a href="#top" className="flex items-center gap-3 shrink-0" aria-label={company.name}>
+            <img src="/images/logo.webp" alt="" width="68" height="40" className="h-10 w-auto" />
+            <span className="hidden sm:inline text-lg">{company.name}</span>
+          </a>
+          <div className="hidden lg:flex items-center gap-6 text-sm">
+            {nav.map(([h, t]) => <a key={h} href={h} className="hover:text-blue-200">{t}</a>)}
           </div>
+          <a href={company.phoneHref} className="hidden md:inline-flex items-center gap-2 bg-white text-blue-900 px-4 py-2 rounded-lg text-sm hover:bg-blue-50">
+            <Phone className="w-4 h-4" />{company.phone}
+          </a>
+          <button type="button" className="lg:hidden p-2" onClick={() => setMenu(!menu)} aria-label="Меню"><Menu className="w-6 h-6" /></button>
+        </div>
+        {menu && (
+          <div className="lg:hidden border-t border-white/10 px-4 pb-4 flex flex-col gap-3 text-base">
+            {nav.map(([h, t]) => <a key={h} href={h} onClick={() => setMenu(false)} className="py-1">{t}</a>)}
+            <a href={company.phoneHref} className="py-1 inline-flex items-center gap-2"><Phone className="w-4 h-4" />{company.phone}</a>
+          </div>
+        )}
+      </nav>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-16">
-            {stats.map((stat, index) => (
-              <div key={index} className="bg-white/10 backdrop-blur-sm rounded-lg p-6">
-                <div className="text-4xl mb-2">{stat.number}</div>
-                <div className="text-blue-200">{stat.label}</div>
-              </div>
-            ))}
+      {/* Главный экран */}
+      <header id="top" className="relative min-h-[620px] pt-16 flex items-center overflow-hidden">
+        <picture className="absolute inset-0">
+          <source media="(max-width: 800px)" srcSet="/images/hero_s.webp" />
+          <img src="/images/hero.webp" alt="" fetchPriority="high" className="w-full h-full object-cover" />
+        </picture>
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-950/95 via-blue-900/90 to-blue-800/80" />
+        <div className="relative z-10 max-w-6xl mx-auto px-6 py-16 text-white text-center">
+          <img src="/images/logo.webp" alt={company.name} width="480" height="287" className="h-32 sm:h-44 w-auto mx-auto mb-8" />
+          <h1 className="text-5xl md:text-7xl mb-3 leading-tight">Строим будущее</h1>
+          <p className="text-2xl md:text-4xl text-white/90 mb-6">Инженерные системы</p>
+          <p className="text-lg md:text-xl text-blue-100 mb-10 max-w-3xl mx-auto">{tagline}</p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <a href={company.phoneHref} className="bg-white text-blue-900 px-8 py-4 rounded-lg hover:bg-blue-50 shadow-lg inline-flex items-center gap-2">
+              <Phone className="w-5 h-5" />{company.phone}
+            </a>
+            <a href="#projects" className="border-2 border-white text-white px-8 py-4 rounded-lg hover:bg-white/10">Наши проекты</a>
           </div>
         </div>
       </header>
 
-      {/* About Section */}
-      <section className="py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
+      {/* О компании */}
+      <section id="about" className="py-16 md:py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-4 text-slate-800">О компании</h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-blue-600 to-blue-400 mx-auto"></div>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-12 items-center">
-            <div>
-              <img
-                src="/images/energy-center-gpu.jpg"
-                alt="Энергоцентр на базе ГПУ"
-                className="rounded-2xl shadow-2xl mb-6"
-              />
-              <p className="text-slate-600 leading-relaxed">
-                В организации трудятся специалисты различного профиля. Руководство компании
-                и инженерный состав включает специалистов с богатым практическим опытом.
-                Способность решать сложные инженерные и технические задачи позволяет нам
-                успешно конкурировать на строительном рынке. Профессиональный подход
-                и нацеленность на долговременное партнёрство с заказчиками — отличительная
-                черта нашей компании.
-              </p>
-            </div>
-
-            <div>
-              <div className="bg-white rounded-2xl shadow-xl p-8 border border-slate-100">
-                <h3 className="text-2xl mb-6 text-blue-900 flex items-center gap-3">
-                  <Award className="w-8 h-8 text-blue-600" />
-                  Сильные стороны
-                </h3>
-
-                <ul className="space-y-4">
-                  <li className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg">
-                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-slate-700">Комплексная поставка вентиляционного и электросилового оборудования</span>
-                  </li>
-                  <li className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg">
-                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-slate-700">Более 110 специалистов различного профиля</span>
-                  </li>
-                  <li className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg">
-                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-slate-700">Способность решать сложные инженерные и технические задачи</span>
-                  </li>
-                  <li className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg">
-                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 flex-shrink-0" />
-                    <span className="text-slate-700">Богатый практический опыт руководства и инженерного состава</span>
-                  </li>
-                </ul>
-
-                <div className="mt-8 pt-6 border-t border-slate-200">
-                  <div className="flex items-start gap-3 text-slate-700">
-                    <Users className="w-6 h-6 mt-1 text-blue-600 flex-shrink-0" />
-                    <div>
-                      <p className="mb-1"><strong>Директор:</strong> Архипов Михаил Юрьевич</p>
-                      <p className="text-sm text-slate-500">ИНН/КПП: 5250069251/525001001</p>
-                    </div>
-                  </div>
+          <SectionTitle title="О компании" />
+          <div className="grid md:grid-cols-2 gap-10 items-start">
+            <div className="space-y-4 text-slate-600 leading-relaxed text-lg">
+              {about.map((t) => <p key={t}>{t}</p>)}
+              <div className="flex items-start gap-3 text-slate-700 pt-4">
+                <Users className="w-6 h-6 mt-1 text-blue-600 flex-shrink-0" />
+                <div className="text-base">
+                  <p className="mb-1"><strong>Директор:</strong> {company.director}</p>
+                  <p className="text-sm text-slate-500">ИНН/КПП: {company.inn}/{company.kpp}</p>
                 </div>
               </div>
+            </div>
+            <div className="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-slate-100">
+              <h3 className="text-2xl mb-6 text-blue-900 flex items-center gap-3"><Award className="w-8 h-8 text-blue-600" />Сильные стороны</h3>
+              <ul className="space-y-3">
+                {strengths.map((s) => (
+                  <li key={s} className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg">
+                    <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5 flex-shrink-0" /><span className="text-slate-700">{s}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Services Section */}
-      <section className="py-20 px-6 bg-gradient-to-br from-blue-900 to-blue-800 text-white">
+      {/* Услуги */}
+      <section id="services" className="py-16 md:py-20 px-6 bg-gradient-to-br from-blue-900 to-blue-800 text-white">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-4">Наши услуги</h2>
-            <div className="w-24 h-1 bg-white/50 mx-auto"></div>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {services.map((service, index) => (
-              <div
-                key={index}
-                className="bg-white/10 backdrop-blur-sm rounded-xl p-6 border border-white/20 hover:bg-white/20 transition-all transform hover:scale-105 hover:shadow-2xl"
-              >
-                <div className="bg-blue-600 w-14 h-14 rounded-lg flex items-center justify-center mb-4">
-                  {service.icon}
-                </div>
-                <h3 className="text-lg mb-2">{service.title}</h3>
-                <p className="text-blue-100 text-sm">{service.description}</p>
+          <SectionTitle title="Наши услуги" dark subtitle="От проекта до пусконаладки и исполнительной документации" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {services.map((s) => (
+              <div key={s.title} className="bg-white/10 rounded-xl p-5 border border-white/20 hover:bg-white/20 transition-colors">
+                <div className="bg-blue-600 w-12 h-12 rounded-lg flex items-center justify-center mb-4">{icons[s.icon]}</div>
+                <h3 className="text-lg mb-2 leading-snug">{s.title}</h3>
+                <p className="text-blue-100 text-sm">{s.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Energy Direction — Capabilities */}
-      <section id="energy" className="py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
+      {/* Проекты 2023–2026 */}
+      <section id="projects" className="py-16 md:py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
+        <div className="max-w-7xl mx-auto">
+          <SectionTitle title="Проекты 2023–2026" subtitle="Объекты, на которых работала наша команда" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {recentProjects.filter((p) => p.photos?.length).map((p) => <ProjectCard key={p.title} p={p} onOpen={open} />)}
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 mt-6 md:mt-8">
+            {recentProjects.filter((p) => !p.photos?.length).map((p) => <ProjectCard key={p.title} p={p} onOpen={open} />)}
+          </div>
+        </div>
+      </section>
+
+      {/* Энергетика и теплоснабжение */}
+      <section id="energy" className="py-16 md:py-20 px-6 bg-white">
         <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-16">
+          <div className="text-center">
             <div className="inline-flex items-center gap-2 mb-4 bg-orange-100 text-orange-700 px-5 py-2 rounded-full">
-              <Flame className="w-5 h-5" />
-              <span>Направление «Арсенал Тепло»</span>
+              <Flame className="w-5 h-5" /><span>Направление «Арсенал Тепло»</span>
             </div>
-            <h2 className="text-4xl md:text-5xl mb-4 text-slate-800">Энергетика и теплоснабжение</h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-orange-500 to-orange-400 mx-auto mb-4"></div>
-            <p className="text-xl text-slate-600 max-w-3xl mx-auto">
-              Полный цикл работ по энергоцентрам, котельным и инженерным сетям предприятий — от обследования до пусконаладки и ввода в эксплуатацию
-            </p>
           </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {energyCapabilities.map((cap, index) => (
-              <div
-                key={index}
-                className="bg-white rounded-xl p-6 shadow-lg border border-slate-100 hover:shadow-2xl transition-all transform hover:-translate-y-1"
-              >
-                <div className="bg-gradient-to-br from-orange-500 to-orange-600 text-white w-14 h-14 rounded-lg flex items-center justify-center mb-4">
-                  {cap.icon}
-                </div>
-                <h3 className="text-lg mb-2 text-slate-800">{cap.title}</h3>
-                <p className="text-slate-600 text-sm">{cap.description}</p>
+          <SectionTitle title="Энергетика и теплоснабжение" accent="orange" subtitle="Энергоцентры, котельные и инженерные сети предприятий — от обследования до ввода в эксплуатацию" />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {energyCapabilities.map((c) => (
+              <div key={c.title} className="bg-white rounded-xl p-5 shadow-lg border border-slate-100">
+                <div className="bg-gradient-to-br from-orange-500 to-orange-600 text-white w-12 h-12 rounded-lg flex items-center justify-center mb-4">{icons[c.icon]}</div>
+                <h3 className="text-lg mb-2 text-slate-800 leading-snug">{c.title}</h3>
+                <p className="text-slate-600 text-sm">{c.description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Energy Direction — Detailed Projects */}
-      <section className="py-20 px-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+      <section className="py-16 md:py-20 px-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-4">Реализованные энергопроекты</h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-orange-500 to-orange-400 mx-auto mb-4"></div>
-            <p className="text-xl text-slate-300">Энергоцентры, котельные и ЦТП «под ключ»</p>
+          <SectionTitle title="Реализованные энергопроекты" dark accent="orange" subtitle="Энергоцентры, котельные и ЦТП, 2017–2024" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {[...energyProjects.filter((p) => p.photos?.length), ...energyProjects.filter((p) => !p.photos?.length)].map((p) => <ProjectCard key={p.title} p={p} onOpen={open} dark />)}
           </div>
-
-          <div className="grid md:grid-cols-2 gap-8">
-            {energyProjects.map((project, index) => (
-              <div
-                key={index}
-                className="bg-white/5 backdrop-blur-sm rounded-2xl overflow-hidden border border-white/10 hover:border-orange-500/40 transition-all"
-              >
-                <div className="relative h-56 overflow-hidden">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900 to-transparent"></div>
-                  <div className="absolute top-4 left-4 inline-flex items-center gap-2 bg-orange-600 px-3 py-1.5 rounded-full text-sm">
-                    <Calendar className="w-4 h-4" />
-                    <span>{project.year}</span>
-                  </div>
-                </div>
-
-                <div className="p-6">
-                  <h3 className="text-xl mb-3 leading-tight">{project.title}</h3>
-                  <div className="flex items-start gap-2 text-slate-300 mb-4">
-                    <MapPin className="w-4 h-4 mt-1 flex-shrink-0 text-orange-400" />
-                    <p className="text-sm">{project.location}</p>
-                  </div>
-
-                  <ul className="space-y-2">
-                    {project.works.map((work, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-slate-200">
-                        <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-400" />
-                        <span>{work}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ))}
+          <h3 className="text-2xl mt-14 mb-6 text-center">Другие объекты</h3>
+          <div className="grid md:grid-cols-3 gap-6">
+            {earlierProjects.map((p) => <ProjectCard key={p.title} p={p} onOpen={open} dark />)}
           </div>
         </div>
       </section>
 
-      {/* Projects Section */}
-      <section id="projects" className="py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
+      {/* Галерея */}
+      <section id="gallery" className="py-16 md:py-20 px-6 bg-gradient-to-br from-slate-50 to-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-4 text-slate-800">Наши проекты</h2>
-            <div className="w-24 h-1 bg-gradient-to-r from-blue-600 to-blue-400 mx-auto mb-4"></div>
-            <p className="text-xl text-slate-600">Более 100 успешно реализованных объектов</p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {projects.map((project, index) => (
-              <div
-                key={index}
-                className="group bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all transform hover:-translate-y-2"
-              >
-                <div className="relative h-64 overflow-hidden">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                  <div className="absolute bottom-4 left-4 right-4">
-                    <div className="flex items-center gap-2 text-white/90 mb-2">
-                      <Calendar className="w-4 h-4" />
-                      <span className="text-sm">{project.year}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-6">
-                  <h3 className="text-xl mb-3 text-slate-800 leading-tight">{project.title}</h3>
-
-                  <div className="flex items-start gap-2 text-slate-600 mb-3">
-                    <MapPin className="w-4 h-4 mt-1 flex-shrink-0 text-blue-600" />
-                    <p className="text-sm">{project.location}</p>
-                  </div>
-
-                  <p className="text-slate-600 text-sm mb-4 line-clamp-3">{project.description}</p>
-
-                  <div className="pt-4 border-t border-slate-100">
-                    <p className="text-sm text-slate-500">
-                      <strong>Заказчик:</strong> {project.client}
-                    </p>
-                  </div>
-                </div>
-              </div>
+          <SectionTitle title="Наши объекты" subtitle="Подстанции, энергоустановки, щиты, насосные и котельные, на которых мы работали" />
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-3">
+            {galleryShots.map((g, i) => (
+              <button key={g.src} type="button" onClick={() => open(galleryShots, i)} className="group relative aspect-square overflow-hidden rounded-lg cursor-zoom-in" aria-label={`Открыть фото: ${g.alt}`}>
+                <img src={`${g.src}_s.webp`} alt={g.alt} loading="lazy" decoding="async" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent text-white text-xs md:text-sm text-left p-2 pt-6">{g.alt}</span>
+              </button>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Contact Section */}
-      <section id="contacts" className="py-20 px-6 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500 rounded-full filter blur-3xl"></div>
-          <div className="absolute bottom-0 right-0 w-96 h-96 bg-blue-600 rounded-full filter blur-3xl"></div>
-        </div>
-
-        <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-4">Свяжитесь с нами</h2>
-            <div className="w-24 h-1 bg-white/50 mx-auto mb-4"></div>
-            <p className="text-xl text-blue-100">Мы всегда рады новым проектам и партнёрству</p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 text-center hover:bg-white/20 transition-all transform hover:scale-105">
-              <div className="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Phone className="w-8 h-8" />
-              </div>
-              <p className="text-blue-200 text-sm mb-2">Телефон</p>
-              <RevealPhone
-                linkClassName="text-xl hover:text-blue-200 transition-colors"
-                buttonClassName="text-xl text-blue-100 hover:text-white underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
-              />
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 text-center hover:bg-white/20 transition-all transform hover:scale-105">
-              <div className="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                <Mail className="w-8 h-8" />
-              </div>
-              <p className="text-blue-200 text-sm mb-2">Email</p>
-              <a href="mailto:arhi-pov@mail.ru" className="text-xl hover:text-blue-200 transition-colors break-all">
-                arhi-pov@mail.ru
-              </a>
-            </div>
-
-            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20 text-center hover:bg-white/20 transition-all transform hover:scale-105">
-              <div className="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6">
-                <MapPin className="w-8 h-8" />
-              </div>
-              <p className="text-blue-200 text-sm mb-2">Адрес</p>
-              <p className="text-lg leading-relaxed">
-                607657, Нижегородская область,<br />
-                г. Кстово, проезд Типографский, д. 15
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 py-12 px-6">
+      {/* Контакты */}
+      <section id="contacts" className="py-16 md:py-20 px-6 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 text-white">
         <div className="max-w-6xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-8 mb-8 text-center md:text-left">
-            <div className="flex flex-col items-center md:items-start">
-              <div className="mb-4">
-                <img src="/images/logo-hero-v2.png" alt="ООО «Арсенал-Про»" className="h-40 md:h-32 w-auto" />
-              </div>
-              <p className="text-sm">
-                Профессиональный подход и нацеленность на долговременное партнёрство с Заказчиками
-              </p>
+          <SectionTitle title="Свяжитесь с нами" dark subtitle="Рассмотрим ваш объект и подготовим предложение" />
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="bg-white/10 rounded-2xl p-8 border border-white/20 text-center">
+              <div className="bg-blue-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-5"><Phone className="w-7 h-7" /></div>
+              <p className="text-blue-200 text-sm mb-2">Телефон</p>
+              <a href={company.phoneHref} className="text-xl hover:text-blue-200">{company.phone}</a>
             </div>
-
-            <div>
-              <h4 className="text-white mb-4">Контакты</h4>
-              <div className="space-y-2 text-sm">
-                <RevealPhone
-                  linkClassName="hover:text-white transition-colors"
-                  buttonClassName="hover:text-white underline decoration-dotted underline-offset-4 transition-colors cursor-pointer"
-                />
-                <p>arhi-pov@mail.ru</p>
-                <p>г. Кстово, Нижегородская область</p>
-              </div>
+            <div className="bg-white/10 rounded-2xl p-8 border border-white/20 text-center">
+              <div className="bg-blue-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-5"><Mail className="w-7 h-7" /></div>
+              <p className="text-blue-200 text-sm mb-2">E-mail</p>
+              <a href={`mailto:${company.email}`} className="text-xl hover:text-blue-200 break-all">{company.email}</a>
             </div>
-          </div>
-
-          <div className="border-t border-slate-800 pt-8 text-center text-sm">
-            <p>© 2024 ООО «Арсенал-Про». Все права защищены.</p>
+            <div className="bg-white/10 rounded-2xl p-8 border border-white/20 text-center">
+              <div className="bg-blue-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-5"><MapPin className="w-7 h-7" /></div>
+              <p className="text-blue-200 text-sm mb-2">Адрес</p>
+              <p className="text-lg leading-relaxed">{company.postalCode}, {company.address}</p>
+            </div>
           </div>
         </div>
+      </section>
+
+      <footer className="bg-slate-900 text-slate-400 py-10 px-6 pb-24 md:pb-10">
+        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-8 text-sm text-center md:text-left">
+          <div className="flex flex-col items-center md:items-start gap-3">
+            <img src="/images/logo.webp" alt={company.name} width="480" height="287" loading="lazy" className="h-20 w-auto" />
+            <p>{company.name} · ИНН {company.inn} · КПП {company.kpp} · ОГРН {company.ogrn}</p>
+            <p>Юридический адрес: {company.postalCode}, {company.address}</p>
+          </div>
+          <div className="space-y-2 md:text-right">
+            <p><a href={company.phoneHref} className="hover:text-white">{company.phone}</a></p>
+            <p><a href={`mailto:${company.email}`} className="hover:text-white">{company.email}</a></p>
+            <p>г. Кстово, Нижегородская область</p>
+            <p><a href="/privacy/" className="underline hover:text-white">Политика конфиденциальности</a></p>
+          </div>
+        </div>
+        <p className="border-t border-slate-800 mt-8 pt-6 text-center text-sm">© {company.year} {company.name}. Все права защищены.</p>
       </footer>
+
+      {lb && <Lightbox shots={lb.shots} index={lb.index} onClose={() => setLb(null)} setIndex={(i) => setLb({ ...lb, index: i })} />}
+      <CookieNotice />
     </div>
   );
 }
